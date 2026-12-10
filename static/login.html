@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Log In — NuancePulse</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+  <style>
+    .auth-wrap {
+      min-height: calc(100vh - 76px);
+      display: grid;
+      place-items: center;
+      padding: 2rem 1rem;
+    }
+    .auth-card {
+      width: 100%;
+      max-width: 440px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 2rem;
+      box-shadow: var(--shadow);
+    }
+    .auth-card h2 { margin: 0 0 0.35rem; font-size: 1.45rem; }
+    .auth-sub { margin: 0 0 1.4rem; color: var(--muted); font-size: 0.9rem; }
+    .form-group { margin-bottom: 1rem; }
+    .form-group label {
+      display: block;
+      font-size: 0.84rem;
+      font-weight: 600;
+      margin-bottom: 0.4rem;
+      color: var(--muted);
+    }
+    .input-wrap { position: relative; display: flex; align-items: center; }
+    .form-input {
+      width: 100%;
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 0.65rem 0.85rem;
+      font-size: 0.94rem;
+      font-family: inherit;
+    }
+    .form-input:focus { outline: 2px solid var(--accent); border-color: transparent; }
+    .pwd-toggle {
+      position: absolute;
+      right: 10px;
+      background: none;
+      border: none;
+      color: var(--muted);
+      cursor: pointer;
+      font-size: 0.8rem;
+      font-weight: 600;
+    }
+    .auth-submit { width: 100%; padding: 0.72rem; font-size: 0.95rem; margin-top: 0.3rem; }
+    .auth-links {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 1rem;
+      font-size: 0.84rem;
+      color: var(--muted);
+      flex-wrap: wrap;
+      gap: 0.5rem;
+    }
+    .auth-links a, .link-btn {
+      color: var(--accent);
+      text-decoration: none;
+      background: none;
+      border: none;
+      padding: 0;
+      font: inherit;
+      cursor: pointer;
+      font-weight: 600;
+    }
+    .auth-links a:hover, .link-btn:hover { text-decoration: underline; }
+    .status-msg {
+      padding: 0.7rem 0.85rem;
+      border-radius: 9px;
+      font-size: 0.85rem;
+      margin-bottom: 1rem;
+    }
+    .status-err { background: var(--neg-bg); border: 1px solid var(--neg); color: var(--text); }
+    .status-ok { background: var(--pos-bg); border: 1px solid var(--pos); color: var(--text); }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <a href="/" class="brand" style="text-decoration:none;color:inherit">
+      <div class="brand-mark" aria-hidden="true">NP</div>
+      <div>
+        <h1>NuancePulse</h1>
+        <p class="subtitle">Supabase Authentication</p>
+      </div>
+    </a>
+    <div class="topbar-meta">
+      <a href="/" class="btn btn-ghost" style="text-decoration:none">← Back to Analyzer</a>
+      <a href="/signup" class="btn btn-primary" style="text-decoration:none">Sign Up</a>
+    </div>
+  </header>
+
+  <main class="auth-wrap">
+    <div class="auth-card">
+      <h2 id="auth-title">Welcome back</h2>
+      <p class="auth-sub" id="auth-sub">Sign in to sync your sentiment analyses to Supabase.</p>
+
+      <div id="status-box" class="status-msg hidden"></div>
+
+      <!-- Standard Login Form -->
+      <form id="login-form">
+        <div class="form-group">
+          <label for="email">Email Address</label>
+          <input id="email" type="email" class="form-input" required autocomplete="email" placeholder="you@example.com" />
+        </div>
+        <div class="form-group">
+          <label for="password">Password</label>
+          <div class="input-wrap">
+            <input id="password" type="password" class="form-input" required autocomplete="current-password" placeholder="Enter your password" />
+            <button type="button" class="pwd-toggle" id="toggle-pwd">Show</button>
+          </div>
+        </div>
+        <button type="submit" class="btn btn-primary auth-submit" id="login-btn">Log In</button>
+      </form>
+
+      <!-- Forgot Password Form -->
+      <form id="reset-form" class="hidden">
+        <div class="form-group">
+          <label for="reset-email">Account Email</label>
+          <input id="reset-email" type="email" class="form-input" required placeholder="you@example.com" />
+        </div>
+        <button type="submit" class="btn btn-primary auth-submit" id="reset-btn">Send Password Reset Link</button>
+      </form>
+
+      <!-- Password Update Form (after clicking recovery link) -->
+      <form id="update-pwd-form" class="hidden">
+        <div class="form-group">
+          <label for="new-password">New Password (min 6 characters)</label>
+          <input id="new-password" type="password" class="form-input" minlength="6" required placeholder="Choose a new password" />
+        </div>
+        <button type="submit" class="btn btn-primary auth-submit" id="update-pwd-btn">Update Password</button>
+      </form>
+
+      <div class="auth-links">
+        <button type="button" class="link-btn" id="forgot-toggle">Forgot password?</button>
+        <span>New here? <a href="/signup">Create an account</a></span>
+      </div>
+    </div>
+  </main>
+
+  <script type="module">
+    import { getSupabase, getSessionUser } from "/static/auth.js";
+
+    const statusBox = document.getElementById("status-box");
+    const loginForm = document.getElementById("login-form");
+    const resetForm = document.getElementById("reset-form");
+    const updatePwdForm = document.getElementById("update-pwd-form");
+    const forgotToggle = document.getElementById("forgot-toggle");
+    const pwdInput = document.getElementById("password");
+    const togglePwd = document.getElementById("toggle-pwd");
+
+    function showStatus(msg, isError = false) {
+      statusBox.textContent = msg;
+      statusBox.className = `status-msg ${isError ? "status-err" : "status-ok"}`;
+    }
+
+    togglePwd.addEventListener("click", () => {
+      const hidden = pwdInput.type === "password";
+      pwdInput.type = hidden ? "text" : "password";
+      togglePwd.textContent = hidden ? "Hide" : "Show";
+    });
+
+    let resetMode = false;
+    forgotToggle.addEventListener("click", () => {
+      resetMode = !resetMode;
+      loginForm.classList.toggle("hidden", resetMode);
+      resetForm.classList.toggle("hidden", !resetMode);
+      updatePwdForm.classList.add("hidden");
+      document.getElementById("auth-title").textContent = resetMode ? "Reset your password" : "Welcome back";
+      document.getElementById("auth-sub").textContent = resetMode
+        ? "We will email you a secure password recovery link."
+        : "Sign in to sync your sentiment analyses to Supabase.";
+      forgotToggle.textContent = resetMode ? "Back to Log In" : "Forgot password?";
+      statusBox.className = "status-msg hidden";
+    });
+
+    (async () => {
+      try {
+        const supabase = await getSupabase();
+
+        supabase.auth.onAuthStateChange((event) => {
+          if (event === "PASSWORD_RECOVERY") {
+            loginForm.classList.add("hidden");
+            resetForm.classList.add("hidden");
+            updatePwdForm.classList.remove("hidden");
+            document.getElementById("auth-title").textContent = "Set a new password";
+            document.getElementById("auth-sub").textContent = "Enter a new password for your account.";
+          }
+        });
+
+        const existingUser = await getSessionUser();
+        if (existingUser && !window.location.hash.includes("type=recovery")) {
+          window.location.href = "/";
+          return;
+        }
+
+        loginForm.addEventListener("submit", async (e) => {
+          e.preventDefault();
+          const btn = document.getElementById("login-btn");
+          btn.disabled = true;
+          btn.textContent = "Signing in...";
+          try {
+            const { error } = await supabase.auth.signInWithPassword({
+              email: document.getElementById("email").value.trim(),
+              password: pwdInput.value,
+            });
+            if (error) {
+              showStatus(error.message, true);
+            } else {
+              showStatus("Signed in! Redirecting to dashboard...");
+              window.location.href = "/";
+            }
+          } catch (err) {
+            showStatus(err.message || "Unable to connect to Supabase.", true);
+          } finally {
+            btn.disabled = false;
+            btn.textContent = "Log In";
+          }
+        });
+
+        resetForm.addEventListener("submit", async (e) => {
+          e.preventDefault();
+          const btn = document.getElementById("reset-btn");
+          btn.disabled = true;
+          btn.textContent = "Sending...";
+          try {
+            const { error } = await supabase.auth.resetPasswordForEmail(
+              document.getElementById("reset-email").value.trim(),
+              { redirectTo: `${window.location.origin}/login` }
+            );
+            if (error) showStatus(error.message, true);
+            else showStatus("Password reset email sent! Check your inbox.");
+          } catch (err) {
+            showStatus(err.message || "Could not send reset email.", true);
+          } finally {
+            btn.disabled = false;
+            btn.textContent = "Send Password Reset Link";
+          }
+        });
+
+        updatePwdForm.addEventListener("submit", async (e) => {
+          e.preventDefault();
+          const btn = document.getElementById("update-pwd-btn");
+          btn.disabled = true;
+          try {
+            const { error } = await supabase.auth.updateUser({
+              password: document.getElementById("new-password").value,
+            });
+            if (error) showStatus(error.message, true);
+            else {
+              showStatus("Password updated! Redirecting...");
+              setTimeout(() => { window.location.href = "/"; }, 900);
+            }
+          } finally {
+            btn.disabled = false;
+          }
+        });
+      } catch (err) {
+        showStatus(err.message || "Supabase client initialization failed.", true);
+      }
+    })();
+  </script>
+</body>
+</html>

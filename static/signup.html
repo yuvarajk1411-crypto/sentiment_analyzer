@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sign Up — NuancePulse</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+  <style>
+    .auth-wrap {
+      min-height: calc(100vh - 76px);
+      display: grid;
+      place-items: center;
+      padding: 2rem 1rem;
+    }
+    .auth-card {
+      width: 100%;
+      max-width: 460px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 2rem;
+      box-shadow: var(--shadow);
+    }
+    .auth-card h2 { margin: 0 0 0.35rem; font-size: 1.45rem; }
+    .auth-sub { margin: 0 0 1.4rem; color: var(--muted); font-size: 0.9rem; }
+    .form-group { margin-bottom: 1rem; }
+    .form-group label {
+      display: block;
+      font-size: 0.84rem;
+      font-weight: 600;
+      margin-bottom: 0.4rem;
+      color: var(--muted);
+    }
+    .input-wrap { position: relative; display: flex; align-items: center; }
+    .form-input {
+      width: 100%;
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 0.65rem 0.85rem;
+      font-size: 0.94rem;
+      font-family: inherit;
+    }
+    .form-input:focus { outline: 2px solid var(--accent); border-color: transparent; }
+    .pwd-toggle {
+      position: absolute;
+      right: 10px;
+      background: none;
+      border: none;
+      color: var(--muted);
+      cursor: pointer;
+      font-size: 0.8rem;
+      font-weight: 600;
+    }
+    .auth-submit { width: 100%; padding: 0.72rem; font-size: 0.95rem; margin-top: 0.3rem; }
+    .auth-links {
+      display: flex;
+      justify-content: center;
+      margin-top: 1rem;
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+    .auth-links a { color: var(--accent); text-decoration: none; font-weight: 600; margin-left: 0.35rem; }
+    .auth-links a:hover { text-decoration: underline; }
+    .status-msg {
+      padding: 0.7rem 0.85rem;
+      border-radius: 9px;
+      font-size: 0.85rem;
+      margin-bottom: 1rem;
+    }
+    .status-err { background: var(--neg-bg); border: 1px solid var(--neg); color: var(--text); }
+    .status-ok { background: var(--pos-bg); border: 1px solid var(--pos); color: var(--text); }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <a href="/" class="brand" style="text-decoration:none;color:inherit">
+      <div class="brand-mark" aria-hidden="true">NP</div>
+      <div>
+        <h1>NuancePulse</h1>
+        <p class="subtitle">Supabase Authentication</p>
+      </div>
+    </a>
+    <div class="topbar-meta">
+      <a href="/" class="btn btn-ghost" style="text-decoration:none">← Back to Analyzer</a>
+      <a href="/login" class="btn btn-primary" style="text-decoration:none">Log In</a>
+    </div>
+  </header>
+
+  <main class="auth-wrap">
+    <div class="auth-card">
+      <h2>Create your account</h2>
+      <p class="auth-sub">Sign up with Supabase Auth to save and revisit your sentiment analyses.</p>
+
+      <div id="status-box" class="status-msg hidden"></div>
+
+      <form id="signup-form">
+        <div class="form-group">
+          <label for="full-name">Full Name</label>
+          <input id="full-name" type="text" class="form-input" required placeholder="Alex Morgan" />
+        </div>
+        <div class="form-group">
+          <label for="email">Email Address</label>
+          <input id="email" type="email" class="form-input" required autocomplete="email" placeholder="you@example.com" />
+        </div>
+        <div class="form-group">
+          <label for="password">Password (min 6 characters)</label>
+          <div class="input-wrap">
+            <input id="password" type="password" class="form-input" minlength="6" required autocomplete="new-password" placeholder="Create a strong password" />
+            <button type="button" class="pwd-toggle" id="toggle-pwd">Show</button>
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="confirm-password">Confirm Password</label>
+          <input id="confirm-password" type="password" class="form-input" minlength="6" required autocomplete="new-password" placeholder="Repeat your password" />
+        </div>
+        <button type="submit" class="btn btn-primary auth-submit" id="signup-btn">Sign Up</button>
+      </form>
+
+      <div class="auth-links">
+        Already have an account? <a href="/login">Log In</a>
+      </div>
+    </div>
+  </main>
+
+  <script type="module">
+    import { getSupabase, getSessionUser } from "/static/auth.js";
+
+    const statusBox = document.getElementById("status-box");
+    const signupForm = document.getElementById("signup-form");
+    const pwdInput = document.getElementById("password");
+    const confirmInput = document.getElementById("confirm-password");
+    const togglePwd = document.getElementById("toggle-pwd");
+
+    function showStatus(msg, isError = false) {
+      statusBox.textContent = msg;
+      statusBox.className = `status-msg ${isError ? "status-err" : "status-ok"}`;
+    }
+
+    togglePwd.addEventListener("click", () => {
+      const hidden = pwdInput.type === "password";
+      pwdInput.type = hidden ? "text" : "password";
+      togglePwd.textContent = hidden ? "Hide" : "Show";
+    });
+
+    (async () => {
+      try {
+        const supabase = await getSupabase();
+        const existingUser = await getSessionUser();
+        if (existingUser) {
+          window.location.href = "/";
+          return;
+        }
+
+        signupForm.addEventListener("submit", async (e) => {
+          e.preventDefault();
+          if (pwdInput.value !== confirmInput.value) {
+            showStatus("Passwords do not match.", true);
+            return;
+          }
+
+          const btn = document.getElementById("signup-btn");
+          btn.disabled = true;
+          btn.textContent = "Creating account...";
+          try {
+            const email = document.getElementById("email").value.trim();
+            const fullName = document.getElementById("full-name").value.trim();
+            const { data, error } = await supabase.auth.signUp({
+              email,
+              password: pwdInput.value,
+              options: {
+                data: { full_name: fullName },
+                emailRedirectTo: `${window.location.origin}/login`,
+              },
+            });
+            if (error) {
+              showStatus(error.message, true);
+            } else if (data.session) {
+              showStatus("Account created! Redirecting to dashboard...");
+              window.location.href = "/";
+            } else {
+              showStatus(`Account created! Please check ${email} for a confirmation link, then sign in.`);
+              signupForm.reset();
+            }
+          } catch (err) {
+            showStatus(err.message || "Could not complete sign up.", true);
+          } finally {
+            btn.disabled = false;
+            btn.textContent = "Sign Up";
+          }
+        });
+      } catch (err) {
+        showStatus(err.message || "Supabase client initialization failed.", true);
+      }
+    })();
+  </script>
+</body>
+</html>

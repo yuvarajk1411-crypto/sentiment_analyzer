@@ -1,0 +1,402 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NuancePulse — Explainable, Privacy-First Sentiment Analyzer</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true">NP</div>
+      <div>
+        <h1>NuancePulse</h1>
+        <p class="subtitle">Explainable · Aspect-Based · Sarcasm &amp; Domain-Aware</p>
+      </div>
+    </div>
+
+    <div class="topbar-meta">
+      <span class="pill pill-privacy" id="privacy-pill" title="Analysis runs locally; signed-in history syncs via Supabase RLS">
+        <span class="dot"></span> <span id="privacy-text">100% Local · Ephemeral</span>
+      </span>
+      <span class="pill pill-speed" id="health-pill">0ms Cold Start</span>
+      <button id="theme-toggle" class="btn btn-ghost" type="button" aria-label="Toggle color theme">
+        ☀️ Light
+      </button>
+      <div id="auth-guest" class="auth-actions">
+        <a href="/login" class="btn btn-ghost" style="text-decoration:none">Log In</a>
+        <a href="/signup" class="btn btn-primary" style="text-decoration:none">Sign Up</a>
+      </div>
+      <div id="auth-user" class="auth-actions hidden">
+        <span class="pill" id="user-email-pill"></span>
+        <button id="logout-btn" class="btn btn-ghost" type="button">Log Out</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- Navigation Tabs -->
+    <nav class="tabs" role="tablist" aria-label="Analyzer Modes">
+      <button class="tab active" data-tab="single" role="tab" aria-selected="true">Single &amp; Long Document</button>
+      <button class="tab" data-tab="batch" role="tab" aria-selected="false">Batch &amp; CSV/JSON Pipeline</button>
+      <button class="tab" data-tab="history" role="tab" aria-selected="false">Saved History (Supabase)</button>
+      <button class="tab" data-tab="architecture" role="tab" aria-selected="false">Cons Tackled (12/12)</button>
+    </nav>
+
+    <!-- TAB 1: SINGLE & LONG DOCUMENT -->
+    <section id="tab-single" class="tab-panel active">
+      <div class="panel-grid">
+        <!-- Input Column -->
+        <div class="card input-card">
+          <div class="card-header">
+            <h2>Input &amp; Context Controls</h2>
+            <span class="hint" id="live-word-count">0 words · Unlimited length</span>
+          </div>
+
+          <div class="controls-row">
+            <label class="field">
+              <span>Domain Context</span>
+              <select id="domain-select">
+                <option value="general">General</option>
+                <option value="software">Software / Tech</option>
+                <option value="ecommerce">E-Commerce / Product</option>
+                <option value="finance">Finance / Market</option>
+                <option value="entertainment">Entertainment / Media</option>
+                <option value="healthcare">Healthcare / Clinical</option>
+              </select>
+            </label>
+
+            <label class="toggle">
+              <input type="checkbox" id="toggle-noise" checked />
+              <span>Clean HTML / URLs / Noise</span>
+            </label>
+
+            <label class="toggle">
+              <input type="checkbox" id="toggle-pii" checked />
+              <span>Auto-Redact PII</span>
+            </label>
+          </div>
+
+          <div class="presets-bar">
+            <span class="presets-label">Stress-Test Presets:</span>
+            <div id="presets-container" class="presets-chips"></div>
+          </div>
+
+          <textarea
+            id="single-input"
+            rows="8"
+            placeholder="Paste a review, tweet, support ticket, Hinglish/slang comment, or a multi-paragraph article (no 512-token truncation)..."
+          ></textarea>
+
+          <div class="actions-row">
+            <button id="analyze-btn" class="btn btn-primary" type="button">Analyze Sentiment</button>
+            <button id="clear-btn" class="btn btn-ghost" type="button">Clear</button>
+            <label class="toggle hidden" id="autosave-wrap">
+              <input type="checkbox" id="toggle-autosave" checked />
+              <span>Save to Supabase</span>
+            </label>
+            <span class="hint" id="save-status"></span>
+            <span class="shortcut-hint">Tip: Switch domain after analyzing to see contextual polarity shift</span>
+          </div>
+        </div>
+
+        <!-- Summary Column -->
+        <div class="card verdict-card" id="verdict-card">
+          <div class="card-header">
+            <h2>Verdict &amp; Signal Telemetry</h2>
+            <span class="hint" id="latency-badge">—</span>
+          </div>
+
+          <div id="empty-state" class="empty-state">
+            Run an analysis or click any <strong>Stress-Test Preset</strong> to inspect sarcasm overrides, aspect scores, objectivity separation, and token-level attributions.
+          </div>
+
+          <div id="verdict-content" class="hidden">
+            <div class="verdict-hero">
+              <div>
+                <span class="verdict-label" id="verdict-label">Neutral</span>
+                <div class="verdict-submeta" id="verdict-submeta"></div>
+              </div>
+              <div class="polarity-readout">
+                <span class="polarity-number" id="polarity-number">0.00</span>
+                <span class="polarity-caption">Polarity (-1 to +1)</span>
+              </div>
+            </div>
+
+            <div class="gauge-track" aria-label="Polarity gauge">
+              <div class="gauge-zero"></div>
+              <div class="gauge-fill" id="gauge-fill"></div>
+            </div>
+
+            <div id="sarcasm-banner" class="alert alert-warning hidden"></div>
+            <div id="spam-banner" class="alert alert-danger hidden"></div>
+
+            <div class="metrics-grid">
+              <div class="metric-box">
+                <span class="metric-label">Confidence</span>
+                <strong id="metric-confidence">—</strong>
+              </div>
+              <div class="metric-box">
+                <span class="metric-label">Objectivity / Tone</span>
+                <strong id="metric-objectivity">—</strong>
+              </div>
+              <div class="metric-box">
+                <span class="metric-label">Languages</span>
+                <strong id="metric-languages">—</strong>
+              </div>
+              <div class="metric-box">
+                <span class="metric-label">Chunks Processed</span>
+                <strong id="metric-chunks">—</strong>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Detailed Analysis Row -->
+      <div id="details-grid" class="details-grid hidden">
+        <!-- Explainability -->
+        <div class="card">
+          <div class="card-header">
+            <h2>Token-Level Explainability</h2>
+            <div class="legend">
+              <span class="leg leg-pos">Positive</span>
+              <span class="leg leg-neg">Negative</span>
+              <span class="leg leg-ctx">Negated / Domain</span>
+            </div>
+          </div>
+          <div id="explain-text" class="explain-box"></div>
+          <div id="token-inspector" class="token-inspector">
+            Hover or click any highlighted word/phrase above to inspect its exact weight and reasoning.
+          </div>
+        </div>
+
+        <!-- Aspects & Hygiene -->
+        <div class="card">
+          <div class="card-header">
+            <h2>Aspect-Based Breakdown (ABSA)</h2>
+            <span class="hint">Why sentiment is positive or negative</span>
+          </div>
+          <div id="aspects-list" class="aspects-list"></div>
+
+          <div class="divider"></div>
+
+          <div class="card-header">
+            <h3>Data Hygiene &amp; Privacy Guard</h3>
+          </div>
+          <div id="hygiene-report" class="hygiene-report"></div>
+        </div>
+
+        <!-- Long Document Arc -->
+        <div class="card full-span" id="arc-card">
+          <div class="card-header">
+            <h2>Document Sentiment Arc (Chunked — No Truncation)</h2>
+            <span class="hint" id="arc-hint"></span>
+          </div>
+          <div id="arc-chart" class="arc-chart"></div>
+          <div id="chunks-list" class="chunks-list"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: BATCH PIPELINE -->
+    <section id="tab-batch" class="tab-panel">
+      <div class="card">
+        <div class="card-header">
+          <h2>Batch Analyzer (Paste Lines or Upload CSV / TSV / JSON)</h2>
+          <span class="hint">Includes deduplication, spam/bot filtering &amp; export</span>
+        </div>
+
+        <div class="controls-row">
+          <label class="field">
+            <span>Domain Context</span>
+            <select id="batch-domain">
+              <option value="general">General</option>
+              <option value="software">Software / Tech</option>
+              <option value="ecommerce">E-Commerce / Product</option>
+              <option value="finance">Finance / Market</option>
+              <option value="entertainment">Entertainment / Media</option>
+              <option value="healthcare">Healthcare / Clinical</option>
+            </select>
+          </label>
+
+          <label class="toggle">
+            <input type="checkbox" id="batch-dedup" checked />
+            <span>Deduplicate</span>
+          </label>
+
+          <label class="toggle">
+            <input type="checkbox" id="batch-spam" checked />
+            <span>Filter Spam / Bots</span>
+          </label>
+
+          <label class="toggle">
+            <input type="checkbox" id="batch-pii" checked />
+            <span>Redact PII</span>
+          </label>
+        </div>
+
+        <div class="batch-inputs">
+          <textarea id="batch-textarea" rows="6" placeholder="One review or comment per line..."></textarea>
+          <div class="upload-box">
+            <label for="batch-file" class="upload-label">
+              <strong>Upload CSV, TSV, JSON, or TXT</strong>
+              <span>Max 5 MB · Auto-detects text/review column</span>
+            </label>
+            <input type="file" id="batch-file" accept=".csv,.tsv,.json,.txt" />
+            <button id="batch-sample-btn" class="btn btn-ghost" type="button">Load Mixed Sample Batch</button>
+          </div>
+        </div>
+
+        <div class="actions-row">
+          <button id="batch-run-btn" class="btn btn-primary" type="button">Run Batch Analysis</button>
+          <button id="export-csv-btn" class="btn btn-ghost hidden" type="button">Export CSV</button>
+          <button id="export-json-btn" class="btn btn-ghost hidden" type="button">Export JSON</button>
+        </div>
+      </div>
+
+      <div id="batch-results" class="hidden">
+        <div class="batch-kpis" id="batch-kpis"></div>
+
+        <div class="details-grid">
+          <div class="card">
+            <div class="card-header"><h3>Sentiment Distribution</h3></div>
+            <div id="batch-dist" class="dist-bars"></div>
+          </div>
+          <div class="card">
+            <div class="card-header"><h3>Aggregate Aspect Scores</h3></div>
+            <div id="batch-aspects" class="aspects-list"></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h3>Row-by-Row Telemetry</h3>
+            <input type="search" id="batch-filter" class="search-input" placeholder="Filter rows by text or label..." />
+          </div>
+          <div class="table-wrap">
+            <table id="batch-table">
+              <thead>
+                <tr>
+                  <th>#</th>
+                  <th>Cleaned Text</th>
+                  <th>Label</th>
+                  <th>Polarity</th>
+                  <th>Tone / Flags</th>
+                  <th>Aspects</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: SAVED HISTORY (SUPABASE) -->
+    <section id="tab-history" class="tab-panel">
+      <div class="card">
+        <div class="card-header">
+          <h2>Saved Sentiment History (Supabase Postgres + RLS)</h2>
+          <div style="display:flex;gap:0.5rem;align-items:center">
+            <span class="hint" id="history-status">Row-Level Security keeps your history private</span>
+            <button id="refresh-history-btn" class="btn btn-ghost hidden" type="button">Refresh</button>
+          </div>
+        </div>
+
+        <div id="history-logged-out" class="empty-state">
+          <p style="margin:0 0 1rem">Sign in to save your analyses automatically to Supabase Postgres and revisit them from any session.</p>
+          <div style="display:flex;gap:0.65rem;justify-content:center;flex-wrap:wrap">
+            <a href="/login" class="btn btn-primary" style="text-decoration:none">Log In</a>
+            <a href="/signup" class="btn btn-ghost" style="text-decoration:none">Create Account</a>
+          </div>
+        </div>
+
+        <div id="history-logged-in" class="hidden">
+          <div id="history-empty" class="empty-state hidden">
+            No saved analyses yet. Run an analysis with <strong>Save to Supabase</strong> enabled to see it here.
+          </div>
+          <div class="table-wrap" id="history-table-wrap">
+            <table id="history-table">
+              <thead>
+                <tr>
+                  <th>Date</th>
+                  <th>Preview (PII-Redacted)</th>
+                  <th>Domain</th>
+                  <th>Label</th>
+                  <th>Polarity</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 4: CONS MITIGATED MATRIX -->
+    <section id="tab-architecture" class="tab-panel">
+      <div class="card">
+        <div class="card-header">
+          <h2>How NuancePulse Tackles Every Common Sentiment Analyzer Con</h2>
+          <span class="hint">12/12 engineered mitigations built in</span>
+        </div>
+        <div class="matrix-grid">
+          <div class="matrix-item">
+            <h3>1. Sarcasm &amp; Irony</h3>
+            <p>Detects structural irony cues (<em>"oh great"</em>, scare quotes, positive verb + failure event) and emoji-text conflict (🙃, 🙄, 🤡) to override surface polarity.</p>
+          </div>
+          <div class="matrix-item">
+            <h3>2. Domain Sensitivity</h3>
+            <p>Context-aware overrides adapt words like <em>"unpredictable"</em>, <em>"cheap"</em>, <em>"aggressive"</em>, and <em>"negative"</em> across Software, Finance, E-Commerce, Entertainment, and Healthcare.</p>
+          </div>
+          <div class="matrix-item">
+            <h3>3. Negation &amp; Mixed Sentiment</h3>
+            <p>Clause splitting on <em>but / however / though</em>, negation scope tracking, double-negation (<em>"not bad"</em>), and explicit <strong>Mixed</strong> labeling instead of averaging out.</p>
+          </div>
+          <div class="matrix-item">
+            <h3>4. Slang, Emojis &amp; Multilingual</h3>
+            <p>Scores modern slang (<em>slaps, mid, sus, goat, no cap</em>), emojis/emoticons, and code-mixed phrases (Hinglish like <em>paisa vasool, bakwas</em>, plus ES/FR/DE/PT).</p>
+          </div>
+          <div class="matrix-item">
+            <h3>5. Neutral vs. Objective Confusion</h3>
+            <p>Separates sentiment polarity from <strong>Subjectivity vs. Objectivity</strong>, explicitly tagging factual statements as <em>Objective / Factual</em>.</p>
+          </div>
+          <div class="matrix-item">
+            <h3>6. Latency &amp; Cold Starts</h3>
+            <p>Deterministic + rule/lexicon hybrid engine runs locally in &lt;5ms with zero GPU, zero model download hangs, and zero serverless cold starts.</p>
+          </div>
+          <div class="matrix-item">
+            <h3>7. 512-Token Truncation</h3>
+            <p>Chunks long reviews and articles into semantic windows, analyzes every section, and renders a <strong>Document Sentiment Arc</strong> with zero truncation.</p>
+          </div>
+          <div class="matrix-item">
+            <h3>8. Simplistic Labels (ABSA)</h3>
+            <p>Extracts and scores 7 distinct aspects (<em>Price, Performance, UI, Support, Quality, Delivery, Security</em>) to explain why users feel how they do.</p>
+          </div>
+          <div class="matrix-item">
+            <h3>9. Lack of Explainability</h3>
+            <p>Interactive token-level highlighting shows exact weights and reasoning tags (negated, intensified, domain override, sarcasm cue) for every signal.</p>
+          </div>
+          <div class="matrix-item">
+            <h3>10. Noisy Web Data &amp; Bots</h3>
+            <p>Strips HTML tags, URLs, and @mentions, normalizes elongated text (<em>amaaaazing</em>), deduplicates, and flags repetitive/promo spam rows.</p>
+          </div>
+          <div class="matrix-item">
+            <h3>11. Privacy &amp; Compliance</h3>
+            <p>100% local execution with zero third-party network calls, ephemeral memory, and built-in <strong>PII Auto-Redaction</strong> (emails, phones, cards, IPs).</p>
+          </div>
+          <div class="matrix-item">
+            <h3>12. API / Scraping Fragility</h3>
+            <p>Replaces brittle ToS-violating scrapers with resilient batch paste, CSV/TSV/JSON file ingestion, and downloadable CSV/JSON telemetry exports.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script type="module" src="/static/app.js"></script>
+</body>
+</html>

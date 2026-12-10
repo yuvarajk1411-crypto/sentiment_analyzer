@@ -1,0 +1,862 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NuancePulse — Hackathon Presentation</title>
+  <style>
+    :root {
+      --bg: #090d16;
+      --surface: #111827;
+      --surface-2: #1a2336;
+      --border: #27344d;
+      --text: #eef3ff;
+      --muted: #94a3b8;
+      --accent: #3b82f6;
+      --accent-2: #06b6d4;
+      --pos: #22c55e;
+      --neg: #f43f5e;
+      --warn: #f59e0b;
+      --purple: #a78bfa;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      height: 100vh;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .deck-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 0.7rem 1.5rem;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      z-index: 10;
+    }
+
+    .deck-brand {
+      display: flex;
+      align-items: center;
+      gap: 0.65rem;
+      font-weight: 700;
+      font-size: 0.95rem;
+    }
+
+    .badge-np {
+      width: 30px;
+      height: 30px;
+      border-radius: 8px;
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      display: grid;
+      place-items: center;
+      font-weight: 800;
+      font-size: 0.8rem;
+      color: #fff;
+    }
+
+    .deck-controls {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      flex-wrap: wrap;
+    }
+
+    .btn {
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 0.4rem 0.75rem;
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .btn:hover { border-color: var(--accent); color: #fff; }
+    .btn-primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+
+    .slide-counter {
+      font-size: 0.82rem;
+      color: var(--muted);
+      margin: 0 0.4rem;
+      min-width: 52px;
+      text-align: center;
+    }
+
+    .progress-bar {
+      height: 3px;
+      background: var(--surface-2);
+      width: 100%;
+    }
+
+    .progress-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--accent), var(--accent-2));
+      transition: width 0.25s ease;
+    }
+
+    .stage {
+      flex: 1;
+      position: relative;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 1.5rem 2.5rem;
+      background:
+        radial-gradient(circle at 12% 18%, rgba(59, 130, 246, 0.12), transparent 36%),
+        radial-gradient(circle at 88% 82%, rgba(6, 182, 212, 0.10), transparent 38%),
+        var(--bg);
+    }
+
+    .slide {
+      display: none;
+      width: 100%;
+      max-width: 1120px;
+      height: 100%;
+      max-height: 640px;
+      background: rgba(17, 24, 39, 0.92);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 2.5rem 3rem;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.48);
+      flex-direction: column;
+      justify-content: center;
+      overflow-y: auto;
+      animation: fadeIn 0.22s ease;
+    }
+
+    .slide.active { display: flex; }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .eyebrow {
+      font-size: 0.78rem;
+      text-transform: uppercase;
+      letter-spacing: 1.4px;
+      color: var(--accent-2);
+      font-weight: 700;
+      margin-bottom: 0.55rem;
+    }
+
+    h1 {
+      font-size: clamp(2rem, 3.8vw, 3.1rem);
+      line-height: 1.12;
+      margin: 0 0 0.9rem;
+    }
+
+    h2 {
+      font-size: clamp(1.5rem, 2.7vw, 2.2rem);
+      line-height: 1.2;
+      margin: 0 0 1rem;
+    }
+
+    p.lead {
+      font-size: 1.12rem;
+      color: var(--muted);
+      max-width: 780px;
+      margin: 0 0 1.6rem;
+      line-height: 1.55;
+    }
+
+    .pill-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.6rem;
+      margin-bottom: 1.6rem;
+    }
+
+    .pill {
+      padding: 0.4rem 0.85rem;
+      border-radius: 999px;
+      font-size: 0.84rem;
+      font-weight: 600;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+    }
+
+    .pill.pos { color: var(--pos); border-color: rgba(34, 197, 94, 0.35); }
+    .pill.accent { color: var(--accent); border-color: rgba(59, 130, 246, 0.4); }
+    .pill.warn { color: var(--warn); border-color: rgba(245, 158, 11, 0.35); }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 1.1rem;
+    }
+
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 1rem;
+    }
+
+    .grid-4 {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 0.9rem;
+    }
+
+    .card {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 1.1rem 1.2rem;
+    }
+
+    .card h3 {
+      margin: 0 0 0.45rem;
+      font-size: 1rem;
+      color: #fff;
+    }
+
+    .card p, .card li {
+      margin: 0;
+      font-size: 0.9rem;
+      color: var(--muted);
+      line-height: 1.48;
+    }
+
+    .card ul {
+      margin: 0.35rem 0 0;
+      padding-left: 1.1rem;
+    }
+
+    .card li + li { margin-top: 0.3rem; }
+
+    .stat-card strong {
+      display: block;
+      font-size: 1.85rem;
+      color: var(--accent-2);
+      margin-bottom: 0.2rem;
+    }
+
+    .module-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 1rem;
+      margin-bottom: 0.7rem;
+      flex-wrap: wrap;
+    }
+
+    .speaker-tag {
+      background: rgba(59, 130, 246, 0.16);
+      color: var(--accent);
+      border: 1px solid rgba(59, 130, 246, 0.4);
+      padding: 0.3rem 0.75rem;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 700;
+    }
+
+    .code-chip {
+      font-family: Consolas, Monaco, monospace;
+      font-size: 0.82rem;
+      background: #0b101b;
+      border: 1px solid var(--border);
+      padding: 0.2rem 0.5rem;
+      border-radius: 6px;
+      color: var(--accent-2);
+    }
+
+    .example-box {
+      background: #0b101b;
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--accent);
+      border-radius: 10px;
+      padding: 0.9rem 1.1rem;
+      margin-top: 1rem;
+      font-size: 0.92rem;
+    }
+
+    .pipeline {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 0.75rem;
+      margin: 1rem 0 1.2rem;
+    }
+
+    .pipe-step {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-top: 3px solid var(--accent);
+      border-radius: 12px;
+      padding: 0.9rem;
+      position: relative;
+    }
+
+    .pipe-step small {
+      display: block;
+      color: var(--accent-2);
+      font-weight: 700;
+      margin-bottom: 0.25rem;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.88rem;
+    }
+
+    th, td {
+      text-align: left;
+      padding: 0.65rem 0.8rem;
+      border-bottom: 1px solid var(--border);
+    }
+
+    th { color: var(--accent-2); font-weight: 700; }
+    td.bad { color: #fda4af; }
+    td.good { color: #86efac; }
+
+    /* Speaker Notes Drawer */
+    .notes-drawer {
+      background: var(--surface);
+      border-top: 1px solid var(--border);
+      padding: 0.85rem 2rem;
+      display: none;
+    }
+
+    .notes-drawer.open { display: block; }
+
+    .notes-inner {
+      max-width: 1120px;
+      margin: 0 auto;
+      display: flex;
+      gap: 1rem;
+      align-items: flex-start;
+    }
+
+    .notes-label {
+      font-size: 0.76rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      color: var(--warn);
+      white-space: nowrap;
+      padding-top: 0.15rem;
+    }
+
+    .notes-text {
+      font-size: 0.9rem;
+      color: var(--text);
+      line-height: 1.5;
+      margin: 0;
+    }
+
+    /* Slide Overview Modal */
+    .overview-modal {
+      position: fixed;
+      inset: 0;
+      background: rgba(5, 8, 15, 0.92);
+      z-index: 50;
+      display: none;
+      padding: 2rem;
+      overflow-y: auto;
+    }
+
+    .overview-modal.open { display: block; }
+
+    .overview-grid {
+      max-width: 1120px;
+      margin: 1rem auto 0;
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+      gap: 1rem;
+    }
+
+    .overview-tile {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1rem;
+      cursor: pointer;
+    }
+
+    .overview-tile:hover, .overview-tile.current {
+      border-color: var(--accent);
+    }
+
+    .overview-tile small { color: var(--accent-2); font-weight: 700; }
+    .overview-tile h4 { margin: 0.35rem 0 0; font-size: 0.95rem; }
+
+    @media (max-width: 860px) {
+      .grid-2, .grid-3, .grid-4, .pipeline { grid-template-columns: 1fr; }
+      .slide { padding: 1.4rem; max-height: none; }
+      .stage { padding: 0.8rem; }
+    }
+
+    @media print {
+      body { height: auto; overflow: visible; background: #fff; color: #111; }
+      .deck-header, .progress-bar, .notes-drawer, .overview-modal { display: none !important; }
+      .stage { display: block; padding: 0; background: none; }
+      .slide {
+        display: flex !important;
+        page-break-after: always;
+        max-height: none;
+        box-shadow: none;
+        background: #fff;
+        color: #111;
+        border: 1px solid #ccc;
+        margin-bottom: 1rem;
+      }
+      .card, .pipe-step, .example-box { background: #f8fafc; color: #111; border-color: #cbd5e1; }
+      .card p, .card li, p.lead { color: #334155; }
+    }
+  </style>
+</head>
+<body>
+  <header class="deck-header">
+    <div class="deck-brand">
+      <div class="badge-np">NP</div>
+      <span>NuancePulse · Hackathon Deck</span>
+    </div>
+    <div class="deck-controls">
+      <button class="btn" id="btn-overview" title="Slide Grid (G)">Grid (G)</button>
+      <button class="btn" id="btn-notes" title="Toggle 30s Speaker Script (N)">Notes (N)</button>
+      <button class="btn" id="btn-print" title="Print / Save PDF">PDF</button>
+      <button class="btn" id="btn-fullscreen" title="Fullscreen (F)">Fullscreen (F)</button>
+      <button class="btn" id="btn-prev">← Prev</button>
+      <span class="slide-counter" id="slide-counter">1 / 10</span>
+      <button class="btn btn-primary" id="btn-next">Next →</button>
+    </div>
+  </header>
+  <div class="progress-bar"><div class="progress-fill" id="progress-fill"></div></div>
+
+  <main class="stage">
+    <!-- SLIDE 1 -->
+    <section class="slide active" data-title="NuancePulse — Title">
+      <div class="eyebrow">Hackathon Project Presentation</div>
+      <h1>NuancePulse</h1>
+      <p class="lead">
+        An explainable, sarcasm-aware, aspect-based sentiment analyzer built to solve all 12 real-world flaws of traditional sentiment websites—running 100% locally with zero cold starts.
+      </p>
+      <div class="pill-row">
+        <span class="pill pos">12/12 Cons Mitigated</span>
+        <span class="pill accent">5 Modular Team Tracks</span>
+        <span class="pill accent">100% Local &amp; Ephemeral</span>
+        <span class="pill warn">15/15 Automated Tests Passing</span>
+      </div>
+      <div class="grid-4">
+        <div class="card stat-card"><strong>&lt;5 ms</strong><p>Typical single-doc latency, 0ms cold start</p></div>
+        <div class="card stat-card"><strong>6</strong><p>Domain-aware polarity profiles</p></div>
+        <div class="card stat-card"><strong>7</strong><p>Extracted Aspect-Based (ABSA) categories</p></div>
+        <div class="card stat-card"><strong>5,000</strong><p>Rows per batch with spam &amp; PII guard</p></div>
+      </div>
+    </section>
+
+    <!-- SLIDE 2 -->
+    <section class="slide" data-title="The Problem: 12 Cons">
+      <div class="eyebrow">Problem Statement</div>
+      <h2>Why Most Sentiment Analyzer Websites Fail in Practice</h2>
+      <p class="lead">Conventional web analyzers break on nuanced human language, truncate long feedback, leak sensitive data, and fail silently under messy web inputs.</p>
+      <div class="grid-2">
+        <div class="card">
+          <h3>1. NLP Accuracy Blindspots</h3>
+          <ul>
+            <li>Misclassify sarcasm &amp; irony (<em>"Oh great, another crash!"</em>)</li>
+            <li>Ignore domain context (<em>"unpredictable"</em> in movies vs. software)</li>
+            <li>Average mixed clauses into misleading <code>Neutral</code> scores</li>
+            <li>Fail on slang, emojis, Hinglish, and factual/objective sentences</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h3>2. Technical &amp; Scale Bottlenecks</h3>
+          <ul>
+            <li>Serverless transformer cold starts &amp; high GPU compute costs</li>
+            <li>Silent 512-token truncation on long articles or reviews</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h3>3. Poor UX &amp; Black-Box Output</h3>
+          <ul>
+            <li>Single Positive/Negative label hides <em>which</em> aspect failed</li>
+            <li>No token-level explanation of what drove the prediction</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h3>4. Hygiene, Privacy &amp; API Fragility</h3>
+          <ul>
+            <li>HTML tags, spam links, and bots distort batch metrics</li>
+            <li>Third-party APIs expose customer PII; scrapers violate ToS</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 3 -->
+    <section class="slide" data-title="End-to-End Architecture">
+      <div class="eyebrow">System Architecture</div>
+      <h2>Five Coordinated Modules, One Local-First Pipeline</h2>
+      <div class="pipeline">
+        <div class="pipe-step">
+          <small>Module 1</small>
+          <strong>Hygiene &amp; PII Guard</strong>
+          <p style="font-size:0.82rem;color:var(--muted);margin-top:0.35rem">HTML/URL cleanup, elongation fix, PII redaction, spam filter</p>
+        </div>
+        <div class="pipe-step">
+          <small>Module 2</small>
+          <strong>NLP &amp; Sarcasm Core</strong>
+          <p style="font-size:0.82rem;color:var(--muted);margin-top:0.35rem">Clause split, negation, sarcasm cues, 6 domains, multilingual</p>
+        </div>
+        <div class="pipe-step">
+          <small>Module 3</small>
+          <strong>Chunker &amp; ABSA</strong>
+          <p style="font-size:0.82rem;color:var(--muted);margin-top:0.35rem">120-word chunks, objectivity check, 7 aspects, token spans</p>
+        </div>
+        <div class="pipe-step">
+          <small>Module 4</small>
+          <strong>FastAPI &amp; Batch</strong>
+          <p style="font-size:0.82rem;color:var(--muted);margin-top:0.35rem">REST endpoints, CSV/TSV/JSON ingest, SHA-256 dedup</p>
+        </div>
+        <div class="pipe-step">
+          <small>Module 5</small>
+          <strong>Explainable UI</strong>
+          <p style="font-size:0.82rem;color:var(--muted);margin-top:0.35rem">Token inspector, SVG arc, batch KPIs, CSV/JSON export</p>
+        </div>
+      </div>
+      <div class="grid-3">
+        <div class="card"><h3>Backend Stack</h3><p>Python 3.13 + FastAPI + Uvicorn serving deterministic, sub-5ms analysis with zero model download hangs.</p></div>
+        <div class="card"><h3>Frontend Stack</h3><p>Zero-dependency HTML5, CSS3, and Vanilla JS—works offline without external CDN failures.</p></div>
+        <div class="card"><h3>Quality Assurance</h3><p>Automated <span class="code-chip">unittest</span> + <span class="code-chip">TestClient</span> suite verifying all 12 mitigations &amp; endpoints.</p></div>
+      </div>
+    </section>
+
+    <!-- SLIDE 4 -->
+    <section class="slide" data-title="Module 1: Hygiene & Privacy">
+      <div class="module-header">
+        <div>
+          <div class="eyebrow">Module 1 · Security &amp; Preprocessing</div>
+          <h2>Data Hygiene &amp; Privacy Guard</h2>
+        </div>
+        <span class="speaker-tag">Speaker 1 · 30s Pitch</span>
+      </div>
+      <p class="lead">Ensures raw web feedback is clean, bot-free, and stripped of sensitive customer identifiers before scoring.</p>
+      <div class="grid-2">
+        <div class="card">
+          <h3>Noise &amp; Elongation Sanitizer</h3>
+          <ul>
+            <li>Decodes HTML entities &amp; strips <span class="code-chip">&lt;tags&gt;</span>, URLs, and <span class="code-chip">@mentions</span></li>
+            <li>Resolves elongated words (<em>"amaaaazing"</em> → <em>"amazing"</em>) without corrupting phone digits</li>
+            <li>Reports exact cleaning actions in a live Hygiene Audit</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h3>PII Auto-Redactor &amp; Spam Filter</h3>
+          <ul>
+            <li>Masks emails, phone numbers, card numbers, and IP addresses with <span class="code-chip">[REDACTED_*]</span></li>
+            <li>Runs 100% in ephemeral local memory—zero third-party calls</li>
+            <li>Flags multi-URL promos, ALL-CAPS shouting, and repetitive bot rows</li>
+          </ul>
+        </div>
+      </div>
+      <div class="example-box">
+        <strong>Before:</strong> <code>&lt;div&gt;Amaaaazing!! Email john.doe@example.com or 555-123-4567 https://spam.test&lt;/div&gt;</code><br/>
+        <strong>After:</strong> <code>Amaazing!! Email [REDACTED_EMAIL] or [REDACTED_PHONE]</code> → <strong>Positive (+0.78)</strong>
+      </div>
+    </section>
+
+    <!-- SLIDE 5 -->
+    <section class="slide" data-title="Module 2: Sarcasm, Domain & Slang">
+      <div class="module-header">
+        <div>
+          <div class="eyebrow">Module 2 · Core Linguistics</div>
+          <h2>Context, Sarcasm &amp; Multilingual NLP Core</h2>
+        </div>
+        <span class="speaker-tag">Speaker 2 · 30s Pitch</span>
+      </div>
+      <div class="grid-3">
+        <div class="card">
+          <h3>Sarcasm &amp; Irony Override</h3>
+          <p>Catches ironic cues (<em>"oh great"</em>, scare quotes, positive verb + crash/error) and emoji-text conflict (🙃, 🙄, 🤡) to flip false positives to <strong>Negative (Sarcastic)</strong>.</p>
+        </div>
+        <div class="card">
+          <h3>Clause &amp; Negation Scope</h3>
+          <p>Splits on contrast conjunctions (<em>but, however, though</em>), tracks negation windows, and preserves litotes like <em>"not bad"</em> (+0.42) instead of mis-negating.</p>
+        </div>
+        <div class="card">
+          <h3>6 Domains + Code-Mixed</h3>
+          <p>Adapts polarity for <strong>Software, E-Commerce, Finance, Entertainment, Healthcare</strong>, plus internet slang (<em>slaps, mid, sus, no cap</em>) and Hinglish/ES/FR/DE/PT.</p>
+        </div>
+      </div>
+      <div class="example-box">
+        <strong>Domain Shift Demo:</strong> <em>"Completely unpredictable!"</em> → <strong>+0.74 Positive</strong> in <code>Entertainment</code> vs. <strong>-0.74 Negative</strong> in <code>Software</code>.<br/>
+        <strong>Healthcare Demo:</strong> <em>"Biopsy test came back negative and patient is stable."</em> → <strong>Positive</strong>.
+      </div>
+    </section>
+
+    <!-- SLIDE 6 -->
+    <section class="slide" data-title="Module 3: Chunking, Objectivity & ABSA">
+      <div class="module-header">
+        <div>
+          <div class="eyebrow">Module 3 · Deep Document Signals</div>
+          <h2>Long-Document Chunking, Objectivity &amp; ABSA</h2>
+        </div>
+        <span class="speaker-tag">Speaker 3 · 30s Pitch</span>
+      </div>
+      <div class="grid-3">
+        <div class="card">
+          <h3>Unlimited Length Chunking</h3>
+          <p>Splits long articles and multi-paragraph reviews into <strong>120-word semantic windows</strong>—analyzing every sentence with zero 512-token truncation.</p>
+        </div>
+        <div class="card">
+          <h3>Objectivity Separation</h3>
+          <p>Computes a dedicated Subjectivity score so factual statements (<em>"Delivered Tuesday, weighs 450g"</em>) are tagged <strong>Objective / Factual</strong>.</p>
+        </div>
+        <div class="card">
+          <h3>7-Aspect ABSA + Spans</h3>
+          <p>Scores <em>Price, Performance, UI, Support, Quality, Delivery, Security</em> and emits exact Unicode token offsets and reasoning tags.</p>
+        </div>
+      </div>
+      <div class="example-box">
+        <strong>Mixed Feedback Example:</strong> <em>"Build quality is solid and shipping was fast, however price is overpriced and support ignored my ticket."</em><br/>
+        <strong>Result:</strong> Label = <code>Mixed</code> · Quality (+0.58) · Delivery (+0.56) · Price (-0.72) · Support (-0.65)
+      </div>
+    </section>
+
+    <!-- SLIDE 7 -->
+    <section class="slide" data-title="Module 4: FastAPI & Batch Pipeline">
+      <div class="module-header">
+        <div>
+          <div class="eyebrow">Module 4 · Backend &amp; Ingestion</div>
+          <h2>Zero-Cold-Start API &amp; Batch Pipeline</h2>
+        </div>
+        <span class="speaker-tag">Speaker 4 · 30s Pitch</span>
+      </div>
+      <div class="grid-2">
+        <div class="card">
+          <h3>REST Endpoints (<span class="code-chip">app/server.py</span>)</h3>
+          <ul>
+            <li><span class="code-chip">POST /api/analyze</span> — Single &amp; long-doc analysis (up to 250k chars)</li>
+            <li><span class="code-chip">POST /api/batch</span> — Multi-line JSON array processing</li>
+            <li><span class="code-chip">POST /api/batch/upload</span> — CSV, TSV, JSON, TXT (up to 5 MB / 5,000 rows)</li>
+            <li><span class="code-chip">GET /api/samples</span> &amp; <span class="code-chip">GET /api/health</span> — Presets &amp; telemetry</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h3>Batch Resilience &amp; Verification</h3>
+          <ul>
+            <li><strong>SHA-256 Deduplication:</strong> Skips repeated copy-paste reviews automatically</li>
+            <li><strong>Zero Scraping Fragility:</strong> Replaces brittle ToS-breaking scrapers with structured uploads</li>
+            <li><strong>Test Coverage:</strong> 15/15 unit &amp; API integration tests pass in ~0.13s</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 8 -->
+    <section class="slide" data-title="Module 5: Explainable Dashboard">
+      <div class="module-header">
+        <div>
+          <div class="eyebrow">Module 5 · Frontend Experience</div>
+          <h2>Explainable UI &amp; Interactive Analytics Dashboard</h2>
+        </div>
+        <span class="speaker-tag">Speaker 5 · 30s Pitch</span>
+      </div>
+      <div class="grid-2">
+        <div class="card">
+          <h3>Single &amp; Long-Document Studio</h3>
+          <ul>
+            <li><strong>Interactive Token Inspector:</strong> Color-coded highlights (Positive, Negative, Negated/Domain) with hover/click weight &amp; reason</li>
+            <li><strong>Live Domain Switching:</strong> Change domain dropdown to watch polarity recalculate instantly</li>
+            <li><strong>SVG Document Sentiment Arc:</strong> Plots sentiment evolution across every chunk</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h3>Batch Command Center</h3>
+          <ul>
+            <li><strong>Live KPI Cards:</strong> Analyzed rows, Avg Polarity, Duplicates Skipped, Spam Flagged, PII Redacted, Latency</li>
+            <li><strong>Aggregate Visualizations:</strong> Sentiment distribution &amp; cross-batch aspect heatbars</li>
+            <li><strong>Search &amp; Export:</strong> Filterable telemetry table + one-click CSV &amp; JSON downloads</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 9 -->
+    <section class="slide" data-title="Before vs After Comparison">
+      <div class="eyebrow">Impact Summary</div>
+      <h2>Typical Sentiment Website vs. NuancePulse</h2>
+      <table>
+        <thead>
+          <tr>
+            <th>Challenge</th>
+            <th>Typical Sentiment Website</th>
+            <th>NuancePulse Solution</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>Sarcasm &amp; Irony</strong></td>
+            <td class="bad">Scores "Oh great, crashed 🙃" as Positive</td>
+            <td class="good">Detects irony + emoji conflict → Negative (Sarcastic)</td>
+          </tr>
+          <tr>
+            <td><strong>Domain Context</strong></td>
+            <td class="bad">Fixed polarity regardless of industry</td>
+            <td class="good">6 domain profiles adapt words like "unpredictable" &amp; "negative"</td>
+          </tr>
+          <tr>
+            <td><strong>Long Documents</strong></td>
+            <td class="bad">Truncates silently at 512 tokens</td>
+            <td class="good">120-word semantic chunking + SVG Sentiment Arc</td>
+          </tr>
+          <tr>
+            <td><strong>Explainability</strong></td>
+            <td class="bad">Opaque score with no breakdown</td>
+            <td class="good">7-aspect ABSA bars + interactive token-level reasoning</td>
+          </tr>
+          <tr>
+            <td><strong>Privacy &amp; Cost</strong></td>
+            <td class="bad">Sends PII to cloud APIs; slow cold starts</td>
+            <td class="good">100% local, &lt;5ms latency, auto-redacts emails/phones/cards/IPs</td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+
+    <!-- SLIDE 10 -->
+    <section class="slide" data-title="Live Demo & Q&A">
+      <div class="eyebrow">Live Demo &amp; Takeaways</div>
+      <h2>Ready to Run Locally in Seconds</h2>
+      <p class="lead">Built with zero cloud lock-in, zero GPU requirements, and full test coverage across every mitigation.</p>
+      <div class="grid-2">
+        <div class="card">
+          <h3>Launch &amp; Verify Commands</h3>
+          <p style="margin-bottom:0.6rem">Start the web server:</p>
+          <div class="code-chip" style="display:block;padding:0.6rem;margin-bottom:0.8rem">python -m uvicorn app.server:app --host 127.0.0.1 --port 8000</div>
+          <p style="margin-bottom:0.6rem">Run the 15-test suite:</p>
+          <div class="code-chip" style="display:block;padding:0.6rem">python -m unittest discover -s tests -v</div>
+        </div>
+        <div class="card">
+          <h3>7 Built-In Stress-Test Presets</h3>
+          <ul>
+            <li>Sarcasm &amp; Irony (🙃 + scare quotes)</li>
+            <li>Mixed Sentiment + Aspects (ABSA)</li>
+            <li>Domain Context Shift (Entertainment vs. Software)</li>
+            <li>Slang &amp; Hinglish Code-Mix</li>
+            <li>Objective Fact vs. Neutral</li>
+            <li>Noisy HTML + PII Guard + Long Multi-Paragraph Doc</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Speaker Notes Drawer -->
+  <aside class="notes-drawer open" id="notes-drawer">
+    <div class="notes-inner">
+      <span class="notes-label" id="notes-label">Speaker Notes</span>
+      <p class="notes-text" id="notes-text"></p>
+    </div>
+  </aside>
+
+  <!-- Slide Grid Overview -->
+  <div class="overview-modal" id="overview-modal">
+    <div style="max-width:1120px;margin:0 auto;display:flex;justify-content:space-between;align-items:center">
+      <h2 style="margin:0">Slide Overview (Click to Jump)</h2>
+      <button class="btn" id="close-overview">Close (Esc)</button>
+    </div>
+    <div class="overview-grid" id="overview-grid"></div>
+  </div>
+
+  <script>
+    const SPEAKER_NOTES = [
+      "Welcome! We built NuancePulse—a local-first, explainable sentiment analyzer designed to solve all 12 weaknesses of traditional sentiment websites. Our 5-person team split into 5 modular tracks covering Hygiene & Privacy, Sarcasm & Context NLP, Long-Document ABSA, FastAPI Batch Pipelines, and an Explainable UI.",
+      "Why do existing sentiment tools fall short? They misread sarcasm and domain shifts, confuse objective facts with neutral opinions, truncate long reviews at 512 tokens, hide behind black-box labels, choke on HTML spam, and expose sensitive customer PII to third-party APIs.",
+      "Here is our end-to-end architecture: raw text or CSV/JSON batches flow locally through five modules—Hygiene & PII Guard, our Clause & Sarcasm NLP Core, the 120-word Chunker & Aspect Engine, our zero-cold-start FastAPI layer, and the zero-dependency interactive dashboard.",
+      "[Speaker 1 — 30s]: Most online sentiment tools leak sensitive user data to third-party APIs and choke on messy web text. I built the local-first Hygiene & Privacy Guard. Before any scoring runs, it strips HTML tags, URLs, and @mentions, normalizes elongated words like amaaaazing, and automatically redacts emails, phone numbers, card numbers, and IPs in memory. It also flags promotional spam, all-caps shouting, and repetitive bot comments.",
+      "[Speaker 2 — 30s]: Standard analyzers fail on sarcasm, slang, and context shifts. I engineered our clause-level NLP core. It splits sentences on contrast words like 'but' and 'however', tracks negation scope and double-negatives like 'not bad', and detects sarcasm cues—like 'oh great' paired with a crash or a 🙃 emoji—to flip false positives. It also adapts polarity across six domains and understands slang, emojis, and Hinglish, Spanish, French, German, and Portuguese.",
+      "[Speaker 3 — 30s]: Real reviews aren't just one score, and 512-token limits silently truncate long articles. I built three upgrades: semantic chunking in 120-word windows so documents of any length are analyzed in full; an Objectivity filter separating factual statements from opinions; and Aspect-Based Sentiment Analysis across seven categories—like Price, Performance, Support, and Security—plus exact token spans so every score is explainable.",
+      "[Speaker 4 — 30s]: To avoid serverless cold starts and fragile scrapers that break under rate limits, I built a zero-cold-start FastAPI backend running locally in milliseconds. It serves /api/analyze for single documents, curated stress-test presets via /api/samples, and /api/batch plus /api/batch/upload for CSV, TSV, JSON, and TXT files—with SHA-256 deduplication and spam filtering, backed by 15 automated unit and API tests.",
+      "[Speaker 5 — 30s]: Finally, I built the NuancePulse dashboard with zero external frontend dependencies. Users can switch domains live, inspect interactive color-coded token highlights to see why each word shifted the score, and track sentiment progression across long articles on an SVG Document Sentiment Arc. In Batch mode, teams get live KPIs, aspect bars, searchable telemetry tables, Dark/Light themes, and one-click CSV or JSON exports.",
+      "Comparing typical sentiment sites to NuancePulse: instead of opaque, truncated, cloud-dependent scores that break on sarcasm or spam, NuancePulse delivers sub-5ms local inference, domain adaptability, aspect-level clarity, and built-in PII compliance.",
+      "Everything runs locally on Python and FastAPI with 7 built-in stress-test presets ready for live demo and 15/15 passing tests. Thank you—we're ready for questions and a live walkthrough!"
+    ];
+
+    const slides = Array.from(document.querySelectorAll(".slide"));
+    const counter = document.getElementById("slide-counter");
+    const progress = document.getElementById("progress-fill");
+    const notesDrawer = document.getElementById("notes-drawer");
+    const notesText = document.getElementById("notes-text");
+    const notesLabel = document.getElementById("notes-label");
+    const overviewModal = document.getElementById("overview-modal");
+    const overviewGrid = document.getElementById("overview-grid");
+
+    let current = 0;
+
+    function showSlide(index) {
+      current = Math.max(0, Math.min(slides.length - 1, index));
+      slides.forEach((s, i) => s.classList.toggle("active", i === current));
+      counter.textContent = `${current + 1} / ${slides.length}`;
+      progress.style.width = `${((current + 1) / slides.length) * 100}%`;
+      notesLabel.textContent = `Slide ${current + 1} Script`;
+      notesText.textContent = SPEAKER_NOTES[current] || "";
+      renderOverview();
+    }
+
+    function renderOverview() {
+      overviewGrid.innerHTML = slides
+        .map((s, i) => `
+          <div class="overview-tile ${i === current ? "current" : ""}" data-idx="${i}">
+            <small>Slide ${i + 1}</small>
+            <h4>${s.dataset.title || "Slide"}</h4>
+          </div>
+        `)
+        .join("");
+      overviewGrid.querySelectorAll(".overview-tile").forEach((el) => {
+        el.addEventListener("click", () => {
+          showSlide(Number(el.dataset.idx));
+          overviewModal.classList.remove("open");
+        });
+      });
+    }
+
+    document.getElementById("btn-prev").addEventListener("click", () => showSlide(current - 1));
+    document.getElementById("btn-next").addEventListener("click", () => showSlide(current + 1));
+    document.getElementById("btn-notes").addEventListener("click", () => notesDrawer.classList.toggle("open"));
+    document.getElementById("btn-overview").addEventListener("click", () => overviewModal.classList.toggle("open"));
+    document.getElementById("close-overview").addEventListener("click", () => overviewModal.classList.remove("open"));
+    document.getElementById("btn-print").addEventListener("click", () => window.print());
+    document.getElementById("btn-fullscreen").addEventListener("click", () => {
+      if (!document.fullscreenElement) {
+        document.documentElement.requestFullscreen?.();
+      } else {
+        document.exitFullscreen?.();
+      }
+    });
+
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "ArrowRight" || e.key === " ") {
+        e.preventDefault();
+        showSlide(current + 1);
+      } else if (e.key === "ArrowLeft") {
+        e.preventDefault();
+        showSlide(current - 1);
+      } else if (e.key.toLowerCase() === "n") {
+        notesDrawer.classList.toggle("open");
+      } else if (e.key.toLowerCase() === "g") {
+        overviewModal.classList.toggle("open");
+      } else if (e.key.toLowerCase() === "f") {
+        if (!document.fullscreenElement) document.documentElement.requestFullscreen?.();
+        else document.exitFullscreen?.();
+      } else if (e.key === "Escape") {
+        overviewModal.classList.remove("open");
+      }
+    });
+
+    showSlide(0);
+  </script>
+</body>
+</html>
